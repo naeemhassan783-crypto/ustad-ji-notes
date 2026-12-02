@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ustad Ji Notes</title>
+<style>
+  body{margin:0;padding:14px;background:#0d131a;color:#e6f1ff;font-family:sans-serif}
+  .card{background:#141e29;border:1px solid #00e5ff44;border-radius:16px;padding:14px}
+  h2{margin:0 0 10px;font-size:18px;color:#00e5ff}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+  button{border:none;border-radius:8px;padding:11px 4px;font-weight:bold;font-size:12px;cursor:pointer}
+  .on{background:#00e5ff;color:#000}
+  .ps{background:#f39c12;color:#000}
+  .sv{background:#2ecc71;color:#000}
+  .of{background:#e74c3c;color:#fff}
+  select{width:100%;padding:8px;margin-bottom:10px;background:#1c2938;color:#fff;border:1px solid #334e68;border-radius:8px}
+  #st{font-size:13px;color:#2ecc71;margin-bottom:8px;font-weight:bold}
+  textarea{width:100%;height:50vh;background:#0b1016;color:#e6f1ff;border:1px solid #243b53;border-radius:10px;padding:12px;font-size:15px;line-height:1.6;box-sizing:border-box}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>📓 Ustad Ji Notes</h2>
+  <select id="lg">
+    <option value="ur-PK">Urdu (Pakistan)</option>
+    <option value="en-US">English (US)</option>
+  </select>
+  <div class="grid">
+    <button class="on" onclick="go()">▶ ON</button>
+    <button class="ps" id="pb" onclick="ps()">⏸ PAUSE</button>
+    <button class="sv" onclick="sv()">💾 SAVE</button>
+    <button class="of" onclick="of()">⏹ OFF</button>
+  </div>
+  <div id="st">Tayyar hai — ON dabayen...</div>
+  <textarea id="bx" placeholder="Yahan aapke notes likhe jayenge..."></textarea>
+</div>
+<script>
+  let r, run=0, pau=0;
+  const bx=document.getElementById('bx'), st=document.getElementById('st'), pb=document.getElementById('pb');
+  if(localStorage.getItem('uj_n')) bx.value=localStorage.getItem('uj_n');
+  bx.oninput=()=>localStorage.setItem('uj_n',bx.value);
+
+  function go(){
+    const S=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!S){st.innerText='❌ Chrome browser mein kholein';return;}
+    if(!bx.value) bx.value='# 📓 Ustad Ji Notes\n---\n\n';
+    run=1; pau=0; pb.innerText='⏸ PAUSE'; startRec(S);
+  }
+  function startRec(S){
+    if(!run||pau) return;
+    if(r) try{r.stop()}catch(e){}
+    r=new S(); r.lang=document.getElementById('lg').value; r.continuous=true;
+    r.onstart=()=>{st.style.color='#2ecc71'; st.innerText='🎙️ Sun raha hun...';};
+    r.onresult=e=>{
+      if(pau) return;
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        if(e.results[i].isFinal){
+          bx.value+='• '+e.results[i][0].transcript.trim()+'\n\n';
+          bx.scrollTop=bx.scrollHeight;
+          localStorage.setItem('uj_n',bx.value);
+        }
+      }
+    };
+    r.onerror=()=>{if(run&&!pau) setTimeout(()=>startRec(S),400);};
+    r.onend=()=>{if(run&&!pau) startRec(S);};
+    try{r.start()}catch(e){}
+  }
+  function ps(){
+    if(!run) return;
+    pau=!pau;
+    if(pau){if(r)r.stop(); pb.innerText='▶ RESUME'; st.style.color='#f39c12'; st.innerText='⏸ Paused';}
+    else{pb.innerText='⏸ PAUSE'; startRec(window.SpeechRecognition||window.webkitSpeechRecognition);}
+  }
+  function sv(){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([bx.value],{type:'text/plain;charset=utf-8'}));
+    a.download='UstadJi_Note.txt'; a.click();
+    st.style.color='#00e5ff'; st.innerText='✅ Downloads mein Save ho gaya!';
+  }
+  function of(){
+    run=0; pau=0; if(r)try{r.stop()}catch(e){}
+    sv(); localStorage.removeItem('uj_n');
+    st.style.color='#e74c3c'; st.innerText='⏹ Band aur Save ho gaya!';
+  }
+</script>
+</body>
+</html>
